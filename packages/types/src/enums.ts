@@ -1,0 +1,100 @@
+/**
+ * User roles for RBAC
+ */
+export enum Role {
+  ADMIN = 'ADMIN',
+  USER = 'USER'
+}
+
+/**
+ * Organization subscription plans
+ */
+export enum Plan {
+  FREE = 'FREE',
+  PRO = 'PRO',
+  ENTERPRISE = 'ENTERPRISE'
+}
+
+/**
+ * Task execution status
+ */
+export enum TaskRunStatus {
+  PENDING = 'PENDING',
+  RUNNING = 'RUNNING',
+  COMPLETED = 'COMPLETED',
+  FAILED = 'FAILED',
+  CANCELLED = 'CANCELLED'
+}
+
+/**
+ * Portal categories for organization
+ */
+export enum PortalCategory {
+  ANALYTICS = 'ANALYTICS',
+  ADVERTISING = 'ADVERTISING',
+  ECOMMERCE = 'ECOMMERCE',
+  FINANCE = 'FINANCE',
+  HR = 'HR',
+  LOGISTICS = 'LOGISTICS',
+  SOCIAL_MEDIA = 'SOCIAL_MEDIA',
+  OTHER = 'OTHER'
+}
+
+/**
+ * File storage types
+ */
+export enum StorageType {
+  LOCAL = 'LOCAL',
+  S3 = 'S3'
+}
+
+/**
+ * Notification types
+ */
+export enum NotificationType {
+  TASK_COMPLETED = 'TASK_COMPLETED',
+  TASK_FAILED = 'TASK_FAILED',
+  SCHEDULE_CREATED = 'SCHEDULE_CREATED',
+  PORTAL_TEST_FAILED = 'PORTAL_TEST_FAILED',
+  PLAN_LIMIT_REACHED = 'PLAN_LIMIT_REACHED',
+  SYSTEM_ALERT = 'SYSTEM_ALERT'
+}
+
+/**
+ * Audit log action types
+ */
+export enum AuditAction {
+  USER_LOGIN = 'USER_LOGIN',
+  USER_LOGOUT = 'USER_LOGOUT',
+  USER_REGISTER = 'USER_REGISTER',
+  PORTAL_CREATED = 'PORTAL_CREATED',
+  PORTAL_UPDATED = 'PORTAL_UPDATED',
+  PORTAL_DELETED = 'PORTAL_DELETED',
+  PORTAL_CREDENTIALS_ACCESSED = 'PORTAL_CREDENTIALS_ACCESSED',
+  TASK_CREATED = 'TASK_CREATED',
+  TASK_UPDATED = 'TASK_UPDATED',
+  TASK_DELETED = 'TASK_DELETED',
+  TASK_EXECUTED = 'TASK_EXECUTED',
+  SCHEDULE_CREATED = 'SCHEDULE_CREATED',
+  SCHEDULE_UPDATED = 'SCHEDULE_UPDATED',
+  SCHEDULE_DELETED = 'SCHEDULE_DELETED',
+  FILE_UPLOADED = 'FILE_UPLOADED',
+  FILE_DOWNLOADED = 'FILE_DOWNLOADED',
+  FILE_DELETED = 'FILE_DELETED'
+}
+
+/**
+ * Task step types for automation
+ */
+export enum StepType {
+  NAVIGATE = 'NAVIGATE',
+  CLICK = 'CLICK',
+  TYPE = 'TYPE',
+  SELECT = 'SELECT',
+  WAIT = 'WAIT',
+  SCREENSHOT = 'SCREENSHOT',
+  EXTRACT = 'EXTRACT',
+  DOWNLOAD = 'DOWNLOAD',
+  UPLOAD = 'UPLOAD',
+  VERIFY = 'VERIFY'
+}

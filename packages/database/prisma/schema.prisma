@@ -1,0 +1,418 @@
+// This is your Prisma schema file
+// Learn more: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== ENUMS ====================
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum Plan {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+enum TaskRunStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum PortalCategory {
+  ANALYTICS
+  ADVERTISING
+  ECOMMERCE
+  FINANCE
+  HR
+  LOGISTICS
+  SOCIAL_MEDIA
+  OTHER
+}
+
+enum StorageType {
+  LOCAL
+  S3
+}
+
+enum NotificationType {
+  TASK_COMPLETED
+  TASK_FAILED
+  SCHEDULE_CREATED
+  PORTAL_TEST_FAILED
+  PLAN_LIMIT_REACHED
+  SYSTEM_ALERT
+}
+
+enum AuditAction {
+  USER_LOGIN
+  USER_LOGOUT
+  USER_REGISTER
+  PORTAL_CREATED
+  PORTAL_UPDATED
+  PORTAL_DELETED
+  PORTAL_CREDENTIALS_ACCESSED
+  TASK_CREATED
+  TASK_UPDATED
+  TASK_DELETED
+  TASK_EXECUTED
+  SCHEDULE_CREATED
+  SCHEDULE_UPDATED
+  SCHEDULE_DELETED
+  FILE_UPLOADED
+  FILE_DOWNLOADED
+  FILE_DELETED
+}
+
+// ==================== MODELS ====================
+
+/// Multi-tenant organization with plan limits
+model Organization {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  name String @unique
+
+  // Subscription plan
+  plan                Plan @default(FREE)
+  maxPortals          Int  @default(3)
+  maxTasks            Int  @default(10)
+  maxTasksPerMonth    Int  @default(100)
+  maxStorageBytes     BigInt @default(1073741824) // 1 GB
+
+  // Current usage
+  portalCount       Int @default(0)
+  taskCount         Int @default(0)
+  tasksThisMonth    Int @default(0)
+  storageUsedBytes  BigInt @default(0)
+
+  // Settings
+  timezone            String  @default("UTC")
+  emailNotifications  Boolean @default(true)
+  webhookUrl          String?
+  retentionDays       Int     @default(90)
+
+  // Relationships
+  users         User[]
+  portals       Portal[]
+  tasks         Task[]
+  schedules     Schedule[]
+  taskRuns      TaskRun[]
+  files         File[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+
+  @@index([plan])
+}
+
+/// User with role-based access control
+model User {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  email              String  @unique
+  passwordHash       String
+  name               String
+  role               Role    @default(USER)
+  organizationId     String
+  encryptionKeySalt  String  @unique // For client-side key derivation
+  isActive           Boolean @default(true)
+  lastLoginAt        DateTime?
+
+  // Password reset
+  resetToken         String?   @unique
+  resetTokenExpiry   DateTime?
+
+  // Refresh tokens
+  refreshTokens      RefreshToken[]
+
+  // Relationships
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdTasks       Task[]
+  uploadedFiles      File[]
+  notifications      Notification[]
+  auditLogs          AuditLog[]
+
+  @@index([organizationId])
+  @@index([email])
+}
+
+/// JWT refresh token for authentication
+model RefreshToken {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  isRevoked Boolean  @default(false)
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+}
+
+/// Portal with encrypted credentials
+model Portal {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  name               String
+  url                String
+  category           PortalCategory
+  description        String?
+  organizationId     String
+
+  // Encrypted credentials (AES-256-GCM)
+  encryptedUsername  String
+  encryptedPassword  String
+  encryptedMfaSecret String?
+
+  // Encryption metadata
+  credentialsSalt    String // Unique per portal
+  credentialsIv      String
+  credentialsAuthTag String
+
+  // Connection testing
+  lastTestedAt       DateTime?
+  lastTestSuccess    Boolean?
+
+  // Session management (encrypted)
+  sessionCookies     String?
+
+  // Relationships
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  tasks              Task[]
+
+  @@index([organizationId])
+  @@index([organizationId, category])
+}
+
+/// Task with plain English and structured steps
+model Task {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  name                   String
+  description            String?
+  organizationId         String
+  portalId               String
+
+  // Instructions
+  plainTextInstructions  String  @db.Text
+  structuredSteps        Json    // Array of TaskStep
+
+  // Settings
+  isActive               Boolean @default(true)
+  timeoutMinutes         Int     @default(10)
+  retryAttempts          Int     @default(3)
+
+  // Metadata
+  createdById            String
+
+  // Relationships
+  organization           Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  portal                 Portal       @relation(fields: [portalId], references: [id], onDelete: Cascade)
+  createdBy              User         @relation(fields: [createdById], references: [id])
+  schedules              Schedule[]
+  runs                   TaskRun[]
+
+  @@index([organizationId])
+  @@index([portalId])
+  @@index([createdById])
+}
+
+/// Schedule with cron expression
+model Schedule {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  name               String
+  taskId             String
+  organizationId     String
+
+  // Cron configuration
+  cronExpression     String
+  timezone           String  @default("UTC")
+
+  // Status
+  isActive           Boolean @default(true)
+  lastRunAt          DateTime?
+  nextRunAt          DateTime?
+
+  // Notifications
+  notifyOnSuccess    Boolean  @default(false)
+  notifyOnFailure    Boolean  @default(true)
+  notifyEmails       String[] // Array of email addresses
+
+  // Relationships
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  task               Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  runs               TaskRun[]
+
+  @@index([organizationId])
+  @@index([taskId])
+  @@index([isActive, nextRunAt])
+}
+
+/// Task execution history
+model TaskRun {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  taskId         String
+  organizationId String
+  scheduleId     String?
+
+  // Execution details
+  status         TaskRunStatus @default(PENDING)
+  startedAt      DateTime?
+  completedAt    DateTime?
+  durationMs     Int?
+
+  // Results
+  stepResults    Json?         // Array of StepResult
+  errorMessage   String?       @db.Text
+  errorStack     String?       @db.Text
+
+  // Screenshots (JSON array of Screenshot objects)
+  screenshots    Json?
+
+  // Metadata
+  triggeredBy    String        // 'manual' | 'schedule' | userId
+  retryCount     Int           @default(0)
+
+  // Relationships
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  task           Task          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  schedule       Schedule?     @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  files          File[]
+
+  @@index([organizationId, createdAt])
+  @@index([taskId])
+  @@index([status])
+}
+
+/// File storage (reports, screenshots)
+model File {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  name             String
+  originalName     String
+  mimeType         String
+  sizeBytes        BigInt
+
+  // Storage
+  storagePath      String
+  storageType      StorageType @default(LOCAL)
+
+  // Relationships
+  organizationId   String
+  taskRunId        String?
+  uploadedById     String
+
+  // Metadata
+  downloadUrl      String?
+  expiresAt        DateTime?
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  taskRun          TaskRun?     @relation(fields: [taskRunId], references: [id], onDelete: SetNull)
+  uploadedBy       User         @relation(fields: [uploadedById], references: [id])
+
+  @@index([organizationId])
+  @@index([taskRunId])
+}
+
+/// In-app and email notifications
+model Notification {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId             String
+  organizationId     String
+
+  type               NotificationType
+  title              String
+  message            String           @db.Text
+
+  // Status
+  isRead             Boolean          @default(false)
+  readAt             DateTime?
+
+  // Linked entity
+  relatedEntityType  String?
+  relatedEntityId    String?
+
+  // Metadata
+  metadata           Json?
+
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization       Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([organizationId])
+}
+
+/// Security audit trail
+model AuditLog {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  organizationId String
+  userId         String?
+
+  action         AuditAction
+  entityType     String
+  entityId       String?
+
+  // Details
+  description    String  @db.Text
+  metadata       Json?
+
+  // Request context
+  ipAddress      String?
+  userAgent      String?
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([userId])
+  @@index([action])
+}
+
+/// System configuration key-value store
+model SystemConfig {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  key         String  @unique
+  value       String  @db.Text
+  description String?
+  isSecret    Boolean @default(false)
+}

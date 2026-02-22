@@ -1,0 +1,31 @@
+{
+  "name": "@reportharvest/worker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Worker service for task execution and scheduling",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "clean": "rm -rf dist",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@reportharvest/config": "workspace:*",
+    "@reportharvest/crypto": "workspace:*",
+    "@reportharvest/database": "workspace:*",
+    "@reportharvest/types": "workspace:*",
+    "bullmq": "^5.1.5",
+    "redis": "^4.6.12",
+    "playwright": "^1.41.0",
+    "@anthropic-ai/sdk": "^0.24.0",
+    "winston": "^3.11.0",
+    "cron-parser": "^4.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.3"
+  }
+}
