@@ -19,10 +19,10 @@ const envSchema = z.object({
   BACKEND_URL: z.string().url().default('http://localhost:4000'),
 
   // Database
-  DATABASE_URL: z.string().url().startsWith('postgresql://'),
+  DATABASE_URL: z.string().min(1),
 
   // Redis
-  REDIS_URL: z.string().url().startsWith('redis://'),
+  REDIS_URL: z.string().min(1),
 
   // Authentication
   JWT_SECRET: z.string().min(32),
@@ -34,19 +34,19 @@ const envSchema = z.object({
   // Encryption (CRITICAL)
   ENCRYPTION_MASTER_SALT: z.string().min(64),
 
-  // Claude API
-  CLAUDE_API_KEY: z.string().startsWith('sk-ant-'),
-  CLAUDE_MODEL: z.string().default('claude-3-5-sonnet-20241022'),
+  // Claude API (optional - needed only for task execution)
+  CLAUDE_API_KEY: z.string().default(''),
+  CLAUDE_MODEL: z.string().default('claude-sonnet-4-20250514'),
   CLAUDE_MAX_TOKENS: z.string().transform(Number).pipe(z.number().positive()).default('4096'),
   CLAUDE_TIMEOUT_MS: z.string().transform(Number).pipe(z.number().positive()).default('60000'),
 
-  // Email (SMTP)
+  // Email (SMTP) - optional in development
   SMTP_HOST: z.string().default('smtp.gmail.com'),
   SMTP_PORT: z.string().transform(Number).pipe(z.number().positive()).default('587'),
   SMTP_SECURE: z.string().transform((val) => val === 'true').default('false'),
-  SMTP_USER: z.string().email(),
-  SMTP_PASS: z.string().min(1),
-  EMAIL_FROM: z.string().email().default('noreply@reportharvest.com'),
+  SMTP_USER: z.string().default(''),
+  SMTP_PASS: z.string().default(''),
+  EMAIL_FROM: z.string().default('noreply@reportharvest.com'),
 
   // Storage
   STORAGE_TYPE: z.enum(['local', 's3']).default('local'),
@@ -90,7 +90,7 @@ function parseEnv(): Env {
     return envSchema.parse(process.env);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      console.error('❌ Environment validation failed:');
+      console.error('Environment validation failed:');
       console.error(error.errors.map((e) => `  - ${e.path.join('.')}: ${e.message}`).join('\n'));
       throw new Error('Invalid environment configuration');
     }
