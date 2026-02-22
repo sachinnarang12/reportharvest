@@ -16,12 +16,8 @@ const PBKDF2_ITERATIONS = 600_000;
 const KEY_LENGTH = 32;
 
 /**
- * Authentication tag length in bytes for GCM mode
- */
-const AUTH_TAG_LENGTH = 16;
-
-/**
  * IV (Initialization Vector) length in bytes for GCM mode
+ * Auth tag length is 16 bytes (standard for GCM mode)
  */
 const IV_LENGTH = 12;
 

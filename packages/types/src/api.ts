@@ -1,5 +1,5 @@
 import { User, Portal, Task, Schedule, TaskRun, File, Notification } from './models';
-import { Role, Plan, PortalCategory, TaskStep } from './';
+import { Role, PortalCategory, TaskStep } from './';
 
 /**
  * Common API response wrapper
