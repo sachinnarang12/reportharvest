@@ -3,6 +3,7 @@ import { authRouter } from './auth.routes';
 import { portalRouter } from './portal.routes';
 import { taskRouter } from './task.routes';
 import { scheduleRouter } from './schedule.routes';
+import { taskRunRouter } from './taskRun.routes';
 
 export const apiRouter = Router();
 
@@ -10,6 +11,7 @@ export const apiRouter = Router();
 apiRouter.use('/auth', authRouter);
 apiRouter.use('/portals', portalRouter);
 apiRouter.use('/tasks', taskRouter);
+apiRouter.use('/task-runs', taskRunRouter);
 apiRouter.use('/schedules', scheduleRouter);
 
 // API root

@@ -7,6 +7,8 @@ import { DashboardPage } from './pages/DashboardPage';
 import { PortalsPage } from './pages/PortalsPage';
 import { TasksPage } from './pages/TasksPage';
 import { TaskDetailPage } from './pages/TaskDetailPage';
+import { TaskExecutionHistoryPage } from './pages/TaskExecutionHistoryPage';
+import { TaskRunDetailPage } from './pages/TaskRunDetailPage';
 import { SchedulesPage } from './pages/SchedulesPage';
 import { useAuthStore } from './stores/authStore';
 
@@ -37,6 +39,8 @@ export function App() {
         <Route path="/portals" element={<ProtectedRoute><PortalsPage /></ProtectedRoute>} />
         <Route path="/tasks" element={<ProtectedRoute><TasksPage /></ProtectedRoute>} />
         <Route path="/tasks/:id" element={<ProtectedRoute><TaskDetailPage /></ProtectedRoute>} />
+        <Route path="/tasks/:taskId/history" element={<ProtectedRoute><TaskExecutionHistoryPage /></ProtectedRoute>} />
+        <Route path="/task-runs/:runId" element={<ProtectedRoute><TaskRunDetailPage /></ProtectedRoute>} />
         <Route path="/schedules" element={<ProtectedRoute><SchedulesPage /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -3,7 +3,7 @@
   "compilerOptions": {
     "outDir": "./dist",
     "rootDir": "./src",
-    "types": ["node", "express"],
+    "types": ["node", "express", "jest"],
     "noUnusedLocals": false,
     "noUnusedParameters": false,
     "paths": {
@@ -14,5 +14,5 @@
     }
   },
   "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist", "**/*.test.ts", "**/*.spec.ts"]
+  "exclude": ["node_modules", "dist"]
 }

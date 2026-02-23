@@ -116,7 +116,7 @@ export async function taskExecutionProcessor(job: Job<TaskExecutionJobData>): Pr
         status: hasFailed ? 'FAILED' : 'COMPLETED',
         completedAt: new Date(),
         durationMs,
-        stepResults,
+        stepResults: stepResults as any,
         errorMessage: hasFailed
           ? stepResults.find(r => r.status === 'FAILED')?.errorMessage
           : undefined,

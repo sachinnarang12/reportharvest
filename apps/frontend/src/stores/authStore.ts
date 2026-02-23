@@ -44,7 +44,18 @@ export const useAuthStore = create<AuthState>((set) => ({
 
       set({ user, isAuthenticated: true, isLoading: false });
     } catch (err: any) {
-      const message = err.response?.data?.error?.message || 'Login failed';
+      let message = 'Login failed';
+      
+      // Handle validation errors with details
+      if (err.response?.data?.error?.details && Array.isArray(err.response.data.error.details)) {
+        const details = err.response.data.error.details;
+        message = details.map((d: any) => `${d.path}: ${d.message}`).join(', ');
+      } else if (err.response?.data?.error?.message) {
+        message = err.response.data.error.message;
+      } else if (err.message) {
+        message = err.message;
+      }
+      
       set({ error: message, isLoading: false });
       throw new Error(message);
     }
@@ -61,7 +72,18 @@ export const useAuthStore = create<AuthState>((set) => ({
 
       set({ user, isAuthenticated: true, isLoading: false });
     } catch (err: any) {
-      const message = err.response?.data?.error?.message || 'Registration failed';
+      let message = 'Registration failed';
+      
+      // Handle validation errors with details
+      if (err.response?.data?.error?.details && Array.isArray(err.response.data.error.details)) {
+        const details = err.response.data.error.details;
+        message = details.map((d: any) => `${d.path}: ${d.message}`).join(', ');
+      } else if (err.response?.data?.error?.message) {
+        message = err.response.data.error.message;
+      } else if (err.message) {
+        message = err.message;
+      }
+      
       set({ error: message, isLoading: false });
       throw new Error(message);
     }
